@@ -263,7 +263,7 @@ def main():
     # data final = último dia completo do Hub (D-1), se for depois da planilha; os dias entre as duas datas são ESTIMADOS pelo Hub
     cutoff = real_ate
     if hj and hj.get('ate'):
-        cand = datetime.date.fromisoformat(hj['ate']) - datetime.timedelta(days=1)
+        cand = datetime.date.fromisoformat(hj['ate'])   # o vendas_loja.json já para no último dia COMPLETO (ontem); antes tirava mais 1 dia e ficava atrasado
         if cand > real_ate: cutoff = cand
     dia = cutoff.day
 

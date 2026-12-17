@@ -86,6 +86,15 @@ def main():
         log('Faltam arquivos. Ritmo:', rit, '| Comparativo:', comp); status(resultado='falta_arquivo'); return 2
     antes = dados_ate()
     log('Ritmo:', os.path.basename(rit)); log('Comparativo:', os.path.basename(comp))
+    # espera as vendas de ontem chegarem no vendas_loja.json (a rotina do Análise de Lançamentos as puxa da API às ~09:15-09:45); no máximo até 11:30
+    vl = os.path.join(AQUI, '..', 'abra-novos-produtos', 'dados', 'vendas_loja.json')
+    ontem = (agora().date() - datetime.timedelta(days=1)).isoformat()
+    def vl_ate():
+        try: return json.load(open(vl, encoding='utf-8')).get('ate', '')
+        except Exception: return ''
+    while not FORCAR and vl_ate() < ontem and agora().strftime('%H:%M') < '11:30':
+        log('Aguardando as vendas de ontem na API (vendas_loja.json até ' + (vl_ate() or '?') + '); tenta de novo em 5 min…'); time.sleep(300)
+    log('Vendas da API até ' + (vl_ate() or '?'))
     r = subprocess.run([sys.executable, 'gerar.py', '--planilha', comp, '--ritmo', rit], cwd=AQUI, env=dict(os.environ, PYTHONIOENCODING='utf-8'))
     if r.returncode: status(resultado='erro_gerar'); return 1
     depois = dados_ate()
