@@ -169,11 +169,25 @@
     if (S.lin) { const pres = new Set(doClasse.filter(r => r.a.rec > 0).map(r => r.it.linha)), nx = new Set([...S.lin].filter(x => pres.has(x))); if (nx.size !== S.lin.size) { S.lin = nx.size ? nx : null; return render(); } }
     const zero = { rec: 0, mg: 0, cmv: 0, mk: null, mgp: null };
     const sel = S.cls ? (classes.find(c => c.k === S.cls) || { k: S.cls, rows: [], a: zero, b: zero }) : { k: null, rows: rows.filter(r => r.a.rec > 0), a: all.a, b: all.b, u: all.u, vh: all.vh, pm: all.pm, pt: all.pt };
+    // comparativo por classe: 2026 x 2025 no mesmo período comparável (mês corrente cortado no mesmo dia nos dois anos), em %
+    const compHtml = S.cls ? '' : (() => {
+      const lin = classes.map(c => { const v = L.vari(c.a.rec, c.b.rec), p26 = all.a.rec ? c.a.rec / all.a.rec : null, p25 = all.b.rec ? c.b.rec / all.b.rec : null;
+        const w = v == null ? 0 : Math.min(100, Math.abs(v) * 100);
+        return `<tr><td class="nm"><button class="lkc" data-cls="${esc(c.k)}">${esc(nomeG(c.k))}</button></td><td class="r num">${brlc(c.a.rec)}</td><td class="r num">${brlc(c.b.rec)}</td>
+          <td class="r num"><span class="vbar ${cv(v)}"><i style="width:${w.toFixed(0)}%"></i></span><b class="${cv(v)}">${c.b.rec > 0 ? varf(v) : 'novo'}</b></td>
+          <td class="r num">${pct(p26)}</td><td class="r num">${pct(p25)}</td><td class="r num ${cv(p26 != null && p25 != null ? p26 - p25 : null)}">${p26 != null && p25 != null ? ppf((p26 - p25) * 100) : '–'}</td>
+          <td class="r num">${mkf(c.a.mk)}</td><td class="r num">${mkf(c.b.mk)}</td><td class="r num">${ppf(dpp(c.b.mk, c.a.mk))}</td></tr>`; }).join('');
+      const vt = L.vari(all.a.rec, all.b.rec);
+      return `<section class="comp"><h2>Comparativo por ${modoF() ? 'fornecedor' : 'classe'} · ${esc(periodo())} x ${S.mes ? MESES_LONGO[S.mes - 1] + '/2025' : '2025'}</h2>
+        <div class="muted" style="font-size:12px;margin:-4px 0 8px">Mesmo período nos dois anos (mês corrente só até o dia ${m.diaCorte}). Peso = quanto a ${modoF() ? 'fornecedor' : 'classe'} representa do total em cada ano. Clique no nome para abrir.</div>
+        <div class="comp-tw"><table><thead><tr><th>${modoF() ? 'Fornecedor' : 'Classe'}</th><th class="r">2026</th><th class="r">2025</th><th class="r">Variação</th><th class="r">Peso 2026</th><th class="r">Peso 2025</th><th class="r">Peso (dif.)</th><th class="r">Mk 2026</th><th class="r">Mk 2025</th><th class="r" title="Markup 2025 − Markup 2026">2025 − 2026</th></tr></thead>
+        <tbody>${lin}</tbody><tfoot><tr><td class="nm"><b>Total ${esc(totNome())}</b></td><td class="r num"><b>${brlc(all.a.rec)}</b></td><td class="r num"><b>${brlc(all.b.rec)}</b></td><td class="r num"><b class="${cv(vt)}">${varf(vt)}</b></td><td class="r num">100%</td><td class="r num">100%</td><td></td><td class="r num">${mkf(all.a.mk)}</td><td class="r num">${mkf(all.b.mk)}</td><td class="r num">${ppf(dpp(all.b.mk, all.a.mk))}</td></tr></tfoot></table></div></section>`;
+    })();
     const keyL = it => modoF() ? curto(it.classe) + ' › ' + it.linha : (S.uni === ALL && !S.cls ? (it.grupo.startsWith('INF') ? 'INF' : 'ADT') + ' › ' + it.linha : it.linha);
     const linhas = agrupar(selAll, keyL), vis = S.todasLinhas ? linhas : linhas.slice(0, LIM_LINHAS);
     const lista = `<aside class="classes">
       <button class="classe ${!S.cls ? 'on' : ''}" data-cls=""><b>${modoF() ? 'Todos os fornecedores' : 'Todas as classes'}</b><small>${brlc(all.a.rec)} · Mk ${mkf(all.a.mk)}</small></button>
-      ${classes.map(c => `<button class="classe ${S.cls === c.k ? 'on' : ''}" data-cls="${esc(c.k)}"><b>${esc(nomeG(c.k))}</b><small>${brlc(c.a.rec)} · Mk ${mkf(c.a.mk)} · ${c.rows.length} itens</small>${pesoBarra(CTX.total ? c.a.rec / CTX.total : 0)}<small><b>${pct(CTX.total ? c.a.rec / CTX.total : null)}</b> do total ${esc(totNome())}</small></button>`).join('')}</aside>`;
+      ${classes.map(c => `<button class="classe ${S.cls === c.k ? 'on' : ''}" data-cls="${esc(c.k)}"><b>${esc(nomeG(c.k))}</b><small>${brlc(c.a.rec)} · Mk ${mkf(c.a.mk)} · ${c.rows.length} itens</small><small>vs 2025: <b class="${cv(L.vari(c.a.rec, c.b.rec))}">${c.b.rec > 0 ? varf(L.vari(c.a.rec, c.b.rec)) : 'novo'}</b> <span class="muted">(${brlc(c.b.rec)})</span></small>${pesoBarra(CTX.total ? c.a.rec / CTX.total : 0)}<small><b>${pct(CTX.total ? c.a.rec / CTX.total : null)}</b> do total ${esc(totNome())}</small></button>`).join('')}</aside>`;
     const cab = `<div class="cab"><h1>${esc(S.cls ? nomeG(S.cls) : (modoF() ? 'Todos os fornecedores' : 'Todas as classes'))} <span class="muted" style="font-size:16px;font-weight:500">· ${esc(totNome())}</span></h1>
       <div class="res"><span>Vende em ${esc(periodo())}: <b class="num">${brl(sel.a.rec)}</b>${sel.u > 0 ? ` · <b class="num">${nf0.format(sel.u)}</b> un` : ''} <span class="${cv(L.vari(sel.a.rec, sel.b.rec))}">${varf(L.vari(sel.a.rec, sel.b.rec))}</span> <span class="muted">${S.mes ? '' : 'vs 2025'}</span></span><span>Markup: <b class="num">${mkf(sel.a.mk)}</b> <span class="muted">(2025: ${mkf(sel.b.mk)} · 2025 − 2026: ${ppf(dpp(sel.b.mk, sel.a.mk))})</span></span>${S.cls ? `<span><b class="num">${pct(CTX.total ? sel.a.rec / CTX.total : null)}</b> do total de ${esc(totNome())}</span>` : ''}${precoHtml(sel)}<span>${linhas.length} ${linhas.length === 1 ? 'linha' : 'linhas'} · ${sel.rows.length} ${sel.rows.length === 1 ? 'produto' : 'produtos'}</span></div></div>`;
     // linha: base = a classe inteira (no Fornecedores, a classe da linha com todos os fornecedores); sem classe escolhida, o total
@@ -190,7 +204,7 @@
         <div class="cards">${mostra.map((r, n) => card(r, n + 1, key, baseI(l))).join('')}</div>
         ${l.rows.length > TOP ? `<button class="btn mais" data-linha="${esc((S.cls || '') + '|' + l.k)}">${aberta ? 'Mostrar só os 5 mais vendidos' : 'Ver todos os ' + l.rows.length + ' produtos desta linha'}</button>` : ''}</section>`;
     }).join('');
-    $('#view').innerHTML = `${subFornHtml()}${filtrosHtml(todos, doClasse)}<div class="grade">${lista}<div>${cab}${secoes || '<div class="vazio">Nenhum produto com venda neste período.</div>'}
+    $('#view').innerHTML = `${subFornHtml()}${filtrosHtml(todos, doClasse)}<div class="grade">${lista}<div>${cab}${compHtml}${secoes || '<div class="vazio">Nenhum produto com venda neste período.</div>'}
       ${linhas.length > LIM_LINHAS ? `<button class="btn" data-todas="1">${S.todasLinhas ? 'Mostrar só as ' + LIM_LINHAS + ' maiores linhas' : 'Ver as outras ' + (linhas.length - LIM_LINHAS) + ' linhas'}</button>` : ''}
       <div class="nota">Ordenado por: ${esc(ORD[S.ord].toLowerCase())} (${esc(periodo())}). Markup = (receita − custo) ÷ custo. Percentuais sempre sobre o total inteiro da classe, da linha e do universo, mesmo com filtros. Dados até ${m.dadosAte.split('-').reverse().join('/')}${S.mes === 11 || !S.mes ? ' (novembro até o dia ' + m.diaCorte + ', nos dois anos)' : ''}.</div></div></div>`;
   }
